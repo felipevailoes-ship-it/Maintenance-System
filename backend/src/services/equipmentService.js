@@ -2,7 +2,8 @@ const prisma = require("../database/prisma");
 
 async function getAllEquipments(){
     return await prisma.equipment.findMany({
-        orderBy:{id: "desc"}
+        orderBy:{id: "desc"},
+        include:{ category: true, location: true }
     });
 };
 

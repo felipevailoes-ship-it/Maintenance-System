@@ -13,4 +13,7 @@ app.use("/equipments", equipmentRoutes);
 const categoryRoutes = require("./routes/categoryRoutes");
 app.use("/categories", categoryRoutes);
 
+const technicianRoutes = require("./routes/technicianRoutes");
+app.use("/technicians", technicianRoutes);
+
 module.exports = app;
