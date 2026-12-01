@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const requireRole = require("../middlewares/requireRole");
 
 const {
     getAllTechnicians,
@@ -11,8 +12,8 @@ const {
 
 router.get("/", getAllTechnicians);
 router.get("/:id", getTechnicianById);
-router.post("/", createTechnician);
-router.put("/:id", updateTechnician);
-router.delete("/:id", deleteTechnician);
+router.post("/", requireRole("ADMIN"), createTechnician);
+router.put("/:id", requireRole("ADMIN"), updateTechnician);
+router.delete("/:id", requireRole("ADMIN"), deleteTechnician);
 
 module.exports = router;

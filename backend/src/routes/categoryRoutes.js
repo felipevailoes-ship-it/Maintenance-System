@@ -1,7 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const requireRole = require("../middlewares/requireRole");
 
-const{
+const {
     getAllCategories,
     getCategoryById,
     createCategory,
@@ -11,8 +12,8 @@ const{
 
 router.get("/", getAllCategories);
 router.get("/:id", getCategoryById);
-router.post("/", createCategory);
-router.put("/:id", updateCategory);
-router.delete("/:id", deleteCategory);
+router.post("/", requireRole("ADMIN"), createCategory);
+router.put("/:id", requireRole("ADMIN"), updateCategory);
+router.delete("/:id", requireRole("ADMIN"), deleteCategory);
 
 module.exports = router;
