@@ -3,13 +3,13 @@
  import { getAuth } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js'
   
  const firebaseConfig = {
-  apiKey: "AIzaSyA9hl8lTiqSnOlk_CcgWuLpJzcldkksIqM",
-  authDomain: "erudite-flag-467417-u2.firebaseapp.com",
-  projectId: "erudite-flag-467417-u2",
-  storageBucket: "erudite-flag-467417-u2.firebasestorage.app",
-  messagingSenderId: "681389355186",
-  appId: "1:681389355186:web:030baa705e6a295ad359ab",
-  measurementId: "G-WN4C2PREXM"
+  apiKey: "AIzaSyACHf66j3x7bkTlsq8oT9qOwM18X5xRdPE",
+  authDomain: "maintenance-system2.firebaseapp.com",
+  projectId: "maintenance-system2",
+  storageBucket: "maintenance-system2.firebasestorage.app",
+  messagingSenderId: "323637680848",
+  appId: "1:323637680848:web:86a7c3bc9be4d56f38dcd5",
+  measurementId: "G-ESWNQ9GTEB"
 };
 
   // Initialize Firebase
