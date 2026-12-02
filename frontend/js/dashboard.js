@@ -1,116 +1,82 @@
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
-import { auth } from "./firebase.js";
+import { apiFetch, LABELS } from "./api.js";
+import { initLayout } from "./layout.js";
 
-const API_URL = "http://localhost:3000";
-const LOGIN_PAGE = "../../index.html"; // dashboard fica em pages/dashboard/
+const activesTotal = document.getElementById("activesTotal");
+const maintenanceEquipmentsTotal = document.getElementById("maintenanceEquipmentsTotal");
+const preventiveTotal = document.getElementById("preventiveTotal");
+const openWorkOrdersTotal = document.getElementById("openWorkOrdersTotal");
+const equipmentsTable = document.getElementById("equipmentsTable");
+const searchForm = document.getElementById("searchForm");
+const searchInput = document.getElementById("searchInput");
+const feedback = document.getElementById("feedback");
 
-const logoutButton = document.querySelector("#logoutButton");
-const userInfo = document.querySelector("#userInfo");
-const activesTotal = document.querySelector("#activesTotal");
-const preventiveTotal = document.querySelector("#preventiveTotal");
-const maintenanceEquipmentsTotal = document.querySelector("#maintenanceEquipmentsTotal");
-const equipmentsTable = document.querySelector("#equipmentsTable");
-const searchInput = document.querySelector("#searchInput");
-const btnNewEquipment = document.querySelector("#btnNewEquipment");
-
-const STATUS_LABELS = {
-    ACTIVE: "Ativo",
-    MAINTENANCE: "Manutenção",
-    INACTIVE: "Inativo",
+const badgeClass = {
+    ACTIVE: "text-bg-success",
+    MAINTENANCE: "text-bg-warning",
+    INACTIVE: "text-bg-secondary"
 };
 
-let equipments = []; // lista vinda da API, usada também na pesquisa
-
-onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-        window.location.href = LOGIN_PAGE;
-        return;
-    }
-
-    userInfo.textContent = `Usuário: ${user.email}`;
-    await loadEquipments(user);
-});
-
-logoutButton.addEventListener("click", async () => {
-    try {
-        await signOut(auth);
-        window.location.href = LOGIN_PAGE;
-    } catch (error) {
-        console.error("Falha ao sair:", error.code);
-        alert("Não foi possível encerrar a sessão, tente novamente.");
-    }
-});
-
-async function loadEquipments(user) {
-    try {
-        const idToken = await user.getIdToken();
-
-        const response = await fetch(`${API_URL}/equipments`, {
-            headers: { Authorization: `Bearer ${idToken}` },
-        });
-
-        if (response.status === 401) {
-            window.location.href = LOGIN_PAGE;
-            return;
-        }
-
-        if (!response.ok) {
-            throw new Error("Falha ao carregar equipamentos.");
-        }
-
-        equipments = await response.json();
-        equipmentsTableRender(equipments);
-        dashboardRefresh(equipments);
-    } catch (error) {
-        console.error("Erro ao carregar equipamentos:", error);
-    }
-}
-
-// totais calculados a partir da lista de equipamentos
-function dashboardRefresh(list) {
-    activesTotal.textContent = list.filter((e) => e.status === "ACTIVE").length;
-    maintenanceEquipmentsTotal.textContent = list.filter((e) => e.status === "MAINTENANCE").length;
-    // preventivas dependem das ordens de serviço, que ainda não têm rota na API
-    preventiveTotal.textContent = "-";
-}
+let equipments = [];
 
 function equipmentsTableRender(list) {
     equipmentsTable.innerHTML = "";
 
     if (list.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 3;
+        const row = equipmentsTable.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 4;
+        cell.className = "text-center text-muted";
         cell.textContent = "Nenhum equipamento encontrado.";
-        row.appendChild(cell);
-        equipmentsTable.appendChild(row);
         return;
     }
 
     list.forEach((equipment) => {
-        const row = document.createElement("tr");
-        // textContent evita que um nome com HTML seja interpretado pela página
-        [
-            equipment.name,
-            equipment.location ? equipment.location.name : "-",
-            STATUS_LABELS[equipment.status] || equipment.status,
-        ].forEach((value) => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-        equipmentsTable.appendChild(row);
+        const row = equipmentsTable.insertRow();
+        row.insertCell().textContent = equipment.name;
+        row.insertCell().textContent = equipment.patrimony;
+        row.insertCell().textContent = equipment.location?.name ?? "-";
+
+        const badge = document.createElement("span");
+        badge.className = `badge ${badgeClass[equipment.status]}`;
+        badge.textContent = LABELS.equipmentStatus[equipment.status];
+        row.insertCell().appendChild(badge);
     });
 }
 
-searchInput.addEventListener("input", () => {
-    const term = searchInput.value.toLowerCase();
+function filterEquipments() {
+    const term = searchInput.value.trim().toLowerCase();
     const result = equipments.filter((equipment) =>
-        equipment.name.toLowerCase().includes(term)
+        `${equipment.name} ${equipment.patrimony} ${equipment.location?.name}`.toLowerCase().includes(term)
     );
     equipmentsTableRender(result);
+}
+
+async function dashboardLoad() {
+    try {
+        const [totals, list] = await Promise.all([
+            apiFetch("/dashboard"),
+            apiFetch("/equipments")
+        ]);
+
+        activesTotal.textContent = totals.activeEquips;
+        maintenanceEquipmentsTotal.textContent = totals.inMaintenance;
+        preventiveTotal.textContent = totals.preventiveMaintenance;
+        openWorkOrdersTotal.textContent = totals.openWorkOrders;
+
+        equipments = list;
+        filterEquipments();
+    } catch (error) {
+        feedback.textContent = error.message;
+        feedback.hidden = false;
+    }
+}
+
+searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    filterEquipments();
 });
 
-btnNewEquipment.addEventListener("click", () => {
-    window.location.href = "../equipments/register-equipments.html";
-});
+searchInput.addEventListener("input", filterEquipments);
+
+await initLayout();
+await dashboardLoad();

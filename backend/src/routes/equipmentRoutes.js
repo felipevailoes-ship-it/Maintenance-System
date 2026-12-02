@@ -1,9 +1,24 @@
 const express = require("express");
 const router = express.Router();
-const authenticateToken = require("../middlewares/authenticateToken");
-const {getAllEquipments} = require("../controllers/equipmentController");
+const requireRole = require("../middlewares/requireRole");
+const uploadPhoto = require("../middlewares/uploadPhoto");
 
-router.get("/", authenticateToken, getAllEquipments);
-//router.get("/:id", getEquipment);
+const {
+    getAllEquipments,
+    getEquipmentById,
+    getEquipmentHistory,
+    createEquipment,
+    updateEquipment,
+    uploadEquipmentPhoto,
+    deleteEquipment,
+} = require("../controllers/equipmentController");
 
-module.exports = router; 
+router.get("/", getAllEquipments);
+router.get("/:id", getEquipmentById);
+router.get("/:id/history", getEquipmentHistory);
+router.post("/", requireRole("ADMIN"), createEquipment);
+router.put("/:id", requireRole("ADMIN"), updateEquipment);
+router.post("/:id/photo", requireRole("ADMIN"), uploadPhoto, uploadEquipmentPhoto);
+router.delete("/:id", requireRole("ADMIN"), deleteEquipment);
+
+module.exports = router;
